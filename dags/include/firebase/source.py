@@ -1,4 +1,4 @@
-"""GA4 source tables in raw_zone: naming and readiness checks (read only, never modified)."""
+"""Firebase / GA4 source tables in raw_zone: naming and readiness checks (read only, never modified)."""
 from __future__ import annotations
 
 from datetime import date

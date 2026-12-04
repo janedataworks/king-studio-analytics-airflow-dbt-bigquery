@@ -1,13 +1,15 @@
-"""Product ingest: GA4 events raw_zone.events_intraday_YYYYMMDD -> BigQuery bronze_product.ga4_events.
+"""Product ingest: Firebase / GA4 events raw_zone.events_intraday_YYYYMMDD -> bronze_product.ga4_events.
 
 Bronze keeps every event and every column unchanged (nested event_params, user_properties,
 device, geo, ...). Technical columns added: _shard_date (partition), _source, _loaded_at.
-Each date's partition is overwritten, so re-runs never duplicate rows.
+
+Each run re-loads the last 3 event dates: GA4 can still deliver events for a day up to
+~72 hours later. Each date's partition is overwritten, so re-runs never duplicate rows.
 
 Run by hand inside the Airflow container:
     docker compose exec airflow-scheduler bash -c \
         "cd /opt/airflow/dags && python -m include.ingest.product"
-Options: --run-date YYYY-MM-DD (loads run_date-1), --start/--end YYYY-MM-DD (backfill).
+Options: --run-date YYYY-MM-DD (loads run_date-3 .. run_date-1), --start/--end YYYY-MM-DD (backfill).
 """
 from __future__ import annotations
 
@@ -28,8 +30,8 @@ from include.bigquery.schemas import (
     GA4_EVENTS_CLUSTERING,
     GA4_EVENTS_PARTITION_FIELD,
 )
-from include.ga4 import config
-from include.ga4.source import source_row_count, source_table_id
+from include.firebase import config
+from include.firebase.source import source_row_count, source_table_id
 
 log = logging.getLogger(__name__)
 
@@ -46,9 +48,18 @@ FROM `{source_table}` AS src
 """
 
 
-def event_date_for_run(run_date: date) -> date:
-    """A run on run_date loads the previous day's shard (complete since ~21:00 UTC that day)."""
-    return run_date - timedelta(days=1)
+LOOKBACK_DAYS = 3  # GA4 late events: a day can still change for ~72 hours
+
+
+def report_window(run_date: date, lookback_days: int = LOOKBACK_DAYS) -> tuple[date, date]:
+    """Event dates to load for a run on run_date: the `lookback_days` days before it.
+
+    The newest one (run_date - 1) appeared at ~21:00 UTC the day before; the older ones are
+    re-loaded to pick up late events. Never starts before the first available shard.
+    """
+    end = run_date - timedelta(days=1)
+    start = max(end - timedelta(days=lookback_days - 1), EARLIEST_EVENT_DATE)
+    return start, end
 
 
 def ingest_day(event_date: date, client: bigquery.Client | None = None) -> int:
@@ -90,7 +101,8 @@ def ingest_range(start: date, end: date, client: bigquery.Client | None = None) 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Copy GA4 event shards into BigQuery bronze_product")
-    parser.add_argument("--run-date", type=date.fromisoformat, help="loads run_date-1 (default: today UTC)")
+    parser.add_argument("--run-date", type=date.fromisoformat,
+                        help="loads run_date-3 .. run_date-1 (default: today UTC)")
     parser.add_argument("--start", type=date.fromisoformat)
     parser.add_argument("--end", type=date.fromisoformat)
     args = parser.parse_args(argv)
@@ -102,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--start and --end must be given together")
         start, end = args.start, args.end
     else:
-        start = end = event_date_for_run(args.run_date or datetime.now(timezone.utc).date())
+        start, end = report_window(args.run_date or datetime.now(timezone.utc).date())
 
     for d, n in ingest_range(start, end).items():
         print(f"{d}: {n} rows")
