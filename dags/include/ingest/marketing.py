@@ -1,11 +1,11 @@
-"""Pull marketing ad reports from the source APIs into BigQuery bronze.
+"""Marketing ingest: ads_api (Meta, TikTok, Google Ads) -> BigQuery bronze_marketing.
 
 Each run re-pulls the last 3 report dates (installs/purchases keep changing for
 3 days, attribution window) and overwrites one partition per date.
 
 Run by hand inside the Airflow container:
     docker compose exec airflow-scheduler bash -c \
-        "cd /opt/airflow/dags && python -m include.marketing.ingest --platform all"
+        "cd /opt/airflow/dags && python -m include.ingest.marketing --platform all"
 Options: --run-date YYYY-MM-DD (window = run_date-3 .. run_date-1),
          --start/--end YYYY-MM-DD (explicit window, e.g. backfill), --dry-run (fetch only).
 """
@@ -17,14 +17,14 @@ import sys
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
-from .http_client import DataNotReadyError
-from .sources import FETCHERS, latest_report_date
+from include.ads_api import FETCHERS, HEALTH_URLS, PLATFORMS
+from include.ads_api.base import latest_report_date
+from include.ads_api.http_client import DataNotReadyError
 
 log = logging.getLogger(__name__)
 
-PLATFORMS = ("meta", "tiktok", "google")
 LOOKBACK_DAYS = 3
-EARLIEST_REPORT_DATE = date(2026, 6, 30)  # API silently drops earlier dates
+EARLIEST_REPORT_DATE = date(2026, 6, 30)  # the APIs silently drop earlier dates
 
 
 def report_window(run_date: date, lookback_days: int = LOOKBACK_DAYS) -> tuple[date, date]:
@@ -40,14 +40,14 @@ def _date_range(start: date, end: date) -> list[date]:
 
 def check_freshness(platform: str, end: date) -> None:
     """Raise DataNotReadyError if `end` is later than the latest published report date."""
-    latest = latest_report_date(platform)
+    latest = latest_report_date(HEALTH_URLS[platform])
     if end > latest:
         raise DataNotReadyError(f"{platform}: requested {end}, latest published report date is {latest}")
 
 
 def ingest_platform(platform: str, start: date, end: date, *, dry_run: bool = False, client=None) -> dict[date, int]:
-    """Fetch [start, end] for one platform, overwrite those report partitions and replace the
-    platform's reference snapshots in bronze. Returns report rows per date."""
+    """Fetch [start, end] for one platform, replace its reference snapshots and overwrite
+    its report partitions in bronze. Returns report rows per date."""
     if platform not in FETCHERS:
         raise ValueError(f"Unknown platform {platform!r}, expected one of {PLATFORMS}")
     if start > end:
@@ -55,6 +55,7 @@ def ingest_platform(platform: str, start: date, end: date, *, dry_run: bool = Fa
     if start < EARLIEST_REPORT_DATE:
         raise ValueError(f"start {start} is before the earliest available report date {EARLIEST_REPORT_DATE}")
 
+    # 1. Extract
     check_freshness(platform, end)
     result = FETCHERS[platform](start, end)
 
@@ -71,16 +72,18 @@ def ingest_platform(platform: str, start: date, end: date, *, dry_run: bool = Fa
                  {str(d): n for d, n in counts.items()}, {t: len(r) for t, r in result.reference.items()})
         return counts
 
-    # BigQuery is only needed when writing
-    from .bronze import ensure_report_table, get_client, overwrite_partition, replace_reference
+    # 2. Load (BigQuery is only imported when writing)
+    from include.bigquery.client import get_client
+    from include.bigquery.load import ensure_report_table, overwrite_partition, replace_reference
+    from include.bigquery.schemas import REPORT_TABLES
 
     client = client or get_client()
     loaded_at = datetime.now(timezone.utc)
     for table_name, records in result.reference.items():
         replace_reference(client, table_name, records, loaded_at)
-    table = ensure_report_table(client, platform)
+    table = ensure_report_table(client, REPORT_TABLES[platform])
     for d in _date_range(start, end):
-        overwrite_partition(client, table, platform, d, by_date[d], loaded_at)
+        overwrite_partition(client, table, d, by_date[d], loaded_at)
     return counts
 
 

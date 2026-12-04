@@ -1,6 +1,6 @@
 """HTTP client with throttling, retry and backoff for the marketing source APIs.
 
-Rules (docs/source-api-notes.md):
+Shared by the meta, tiktok and google packages. Rules (docs/source-api-notes.md):
 - 60 requests per rolling 60 seconds per token per platform -> client-side throttle.
 - Rate-limit responses -> wait (platform-specific) and retry the same request.
 - Network errors / HTTP 5xx -> exponential backoff 1, 2, 4, 8 s.
