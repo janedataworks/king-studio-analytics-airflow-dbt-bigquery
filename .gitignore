@@ -1,0 +1,23 @@
+# Secrets - không bao giờ commit
+.env
+secrets/*
+!secrets/.gitkeep
+*.json.key
+
+# Airflow
+logs/*
+!logs/.gitkeep
+__pycache__/
+*.pyc
+
+# dbt (không để trong thư mục dbt, tránh DagBag import timeout)
+dbt/king_studio/target/
+dbt/king_studio/dbt_packages/
+dbt/king_studio/logs/
+.venv/
+venv/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
