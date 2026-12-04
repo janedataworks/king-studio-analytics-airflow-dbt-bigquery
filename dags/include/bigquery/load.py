@@ -1,7 +1,9 @@
-"""Load raw API data into bronze tables.
+"""Load raw data into bronze tables.
 
-- overwrite_partition: replace one report_date partition (re-running a date never duplicates rows).
-- replace_reference:   replace a whole reference snapshot table.
+- overwrite_partition:            replace one report_date partition with API rows (marketing).
+- replace_reference:              replace a whole reference snapshot table (marketing).
+- overwrite_partition_from_query: replace one partition with the result of a query (product).
+Re-running the same date never duplicates rows.
 """
 from __future__ import annotations
 
@@ -106,3 +108,40 @@ def replace_reference(
     client.update_table(table, ["description"])
     log.info("%s: %d rows (snapshot replaced)", table_name, len(rows))
     return len(rows)
+
+
+def overwrite_partition_from_query(
+    client: bigquery.Client,
+    sql: str,
+    destination: str,
+    partition_date: date,
+    partition_field: str,
+    clustering_fields: list[str] | None = None,
+    query_parameters: list | None = None,
+) -> int:
+    """Run `sql` and replace the `partition_date` partition of `destination` with its result.
+
+    The table is created on the first run (schema taken from the query). New source columns
+    are added automatically (ALLOW_FIELD_ADDITION). Returns rows in the partition after the load.
+    """
+    job_config = bigquery.QueryJobConfig(
+        destination=f"{destination}${partition_date:%Y%m%d}",
+        write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,
+        time_partitioning=bigquery.TimePartitioning(
+            type_=bigquery.TimePartitioningType.DAY, field=partition_field
+        ),
+        clustering_fields=clustering_fields,
+        schema_update_options=[bigquery.SchemaUpdateOption.ALLOW_FIELD_ADDITION],
+        query_parameters=query_parameters or [],
+    )
+    client.query(sql, job_config=job_config).result()
+
+    count_job = client.query(
+        f"SELECT COUNT(*) AS n FROM `{destination}` WHERE {partition_field} = @d",
+        job_config=bigquery.QueryJobConfig(
+            query_parameters=[bigquery.ScalarQueryParameter("d", "DATE", partition_date)]
+        ),
+    )
+    rows = list(count_job.result())[0]["n"]
+    log.info("%s %s: %d rows (partition overwritten)", destination.split(".")[-1], partition_date, rows)
+    return rows

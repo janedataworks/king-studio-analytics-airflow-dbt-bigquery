@@ -1,8 +1,13 @@
-"""Bronze marketing: dataset, table names and schemas.
+"""Bronze datasets, table names and schemas.
 
-Report tables:    one row per source record, partitioned by report_date.
-Reference tables: small snapshots (accounts, geo lookup), replaced on every run.
-Both keep the source record unchanged in a JSON `payload` column; dbt staging parses it.
+Marketing (bronze_marketing):
+  Report tables:    one row per source record, partitioned by report_date.
+  Reference tables: small snapshots (accounts, geo lookup), replaced on every run.
+  Both keep the source record unchanged in a JSON `payload` column; dbt staging parses it.
+
+Product (bronze_product):
+  ga4_events: GA4 events copied unchanged (nested event_params, user_properties, ...) from the
+  daily raw_zone shards into one table partitioned by _shard_date. dbt staging flattens it.
 """
 from google.cloud import bigquery
 
@@ -42,3 +47,13 @@ REFERENCE_SCHEMA = [
     bigquery.SchemaField("id", "STRING", mode="REQUIRED", description="Key of the record (account id / geo id)"),
     _PAYLOAD, _SOURCE, _LOADED_AT,
 ]
+
+
+# --------------------------------------------------------------------------- Product
+
+BRONZE_PRODUCT = "bronze_product"
+BRONZE_PRODUCT_DESCRIPTION = "Bronze: raw GA4 / Firebase events (Product Analytics), loaded by Airflow"
+
+GA4_EVENTS = "ga4_events"
+GA4_EVENTS_PARTITION_FIELD = "_shard_date"  # date of the source shard events_intraday_YYYYMMDD
+GA4_EVENTS_CLUSTERING = ["event_name"]
