@@ -18,7 +18,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
 from .http_client import DataNotReadyError
-from .sources import FETCHERS, HEALTH_URLS, latest_report_date
+from .sources import FETCHERS, latest_report_date
 
 log = logging.getLogger(__name__)
 
@@ -40,18 +40,14 @@ def _date_range(start: date, end: date) -> list[date]:
 
 def check_freshness(platform: str, end: date) -> None:
     """Raise DataNotReadyError if `end` is later than the latest published report date."""
-    if platform in HEALTH_URLS:
-        latest = latest_report_date(platform)
-    else:
-        # TikTok has no /health: use the other platforms (same nightly load job)
-        dates = [d for d in (latest_report_date(p) for p in HEALTH_URLS) if d is not None]
-        latest = min(dates) if dates else None
-    if latest is not None and end > latest:
+    latest = latest_report_date(platform)
+    if end > latest:
         raise DataNotReadyError(f"{platform}: requested {end}, latest published report date is {latest}")
 
 
 def ingest_platform(platform: str, start: date, end: date, *, dry_run: bool = False, client=None) -> dict[date, int]:
-    """Fetch [start, end] for one platform and overwrite those partitions in bronze. Returns rows per date."""
+    """Fetch [start, end] for one platform, overwrite those report partitions and replace the
+    platform's reference snapshots in bronze. Returns report rows per date."""
     if platform not in FETCHERS:
         raise ValueError(f"Unknown platform {platform!r}, expected one of {PLATFORMS}")
     if start > end:
@@ -60,10 +56,10 @@ def ingest_platform(platform: str, start: date, end: date, *, dry_run: bool = Fa
         raise ValueError(f"start {start} is before the earliest available report date {EARLIEST_REPORT_DATE}")
 
     check_freshness(platform, end)
-    rows = FETCHERS[platform](start, end)
+    result = FETCHERS[platform](start, end)
 
     by_date: dict[date, list[dict]] = defaultdict(list)
-    for row in rows:
+    for row in result.rows:
         d = date.fromisoformat(row["report_date"])
         if not start <= d <= end:
             raise RuntimeError(f"{platform}: API returned report_date {d} outside requested {start}..{end}")
@@ -71,14 +67,18 @@ def ingest_platform(platform: str, start: date, end: date, *, dry_run: bool = Fa
 
     counts = {d: len(by_date[d]) for d in _date_range(start, end)}
     if dry_run:
-        log.info("%s dry run, nothing written: %s", platform, {str(d): n for d, n in counts.items()})
+        log.info("%s dry run, nothing written: %s | reference: %s", platform,
+                 {str(d): n for d, n in counts.items()}, {t: len(r) for t, r in result.reference.items()})
         return counts
 
-    from .bronze import ensure_table, get_client, overwrite_partition  # BigQuery only needed when writing
+    # BigQuery is only needed when writing
+    from .bronze import ensure_report_table, get_client, overwrite_partition, replace_reference
 
     client = client or get_client()
-    table = ensure_table(client, platform)
     loaded_at = datetime.now(timezone.utc)
+    for table_name, records in result.reference.items():
+        replace_reference(client, table_name, records, loaded_at)
+    table = ensure_report_table(client, platform)
     for d in _date_range(start, end):
         overwrite_partition(client, table, platform, d, by_date[d], loaded_at)
     return counts

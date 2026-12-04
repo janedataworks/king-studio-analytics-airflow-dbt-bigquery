@@ -1,9 +1,14 @@
-"""Fetch ad x country x day rows from Meta, TikTok and Google Ads.
+"""Fetch ad x country x day rows, plus reference data, from Meta, TikTok and Google Ads.
 
-Each fetcher returns raw API records, unchanged, as
-    {"report_date": "YYYY-MM-DD", "account_id": "<platform account id>", "payload": <record>}
-All accessible accounts are discovered from the API on every run (10 games per platform).
-Parsing (actions, micros, geo ids) is left to dbt staging.
+Fields follow "Big Project 2 | Solution" (section 1.9 and 2.2-2.4).
+
+Each fetcher returns a FetchResult:
+- rows: raw report records, unchanged, as
+      {"report_date": "YYYY-MM-DD", "account_id": "<platform account id>", "payload": <record>}
+- reference: raw reference records per bronze table, as {"id": "<key>", "payload": <record>}
+      meta_ad_accounts, tiktok_advertisers, google_customers  -> account id -> account (game) name
+      google_geo_target_constants                             -> geoTargetConstants/<id> -> ISO-2 country
+Parsing (actions, micros, geo ids, names) is left to dbt staging.
 """
 from __future__ import annotations
 
@@ -11,6 +16,7 @@ import json
 import logging
 import os
 import re
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Callable, Iterator
 
@@ -27,11 +33,15 @@ GOOGLE_LOGIN_CUSTOMER_ID = "9990001111"  # King Studio manager account
 
 HEALTH_URLS = {
     "meta": "https://graph.huydata.com/health",
+    "tiktok": "https://business-api.huydata.com/health",
     "google": "https://googleads.huydata.com/health",
-    # TikTok has no /health endpoint
 }
 
-Row = dict[str, Any]
+
+@dataclass
+class FetchResult:
+    rows: list[dict[str, Any]] = field(default_factory=list)
+    reference: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
 
 
 def _env(name: str) -> str:
@@ -41,22 +51,22 @@ def _env(name: str) -> str:
     return value
 
 
-def latest_report_date(platform: str) -> date | None:
-    """Latest published report date from /health, or None when the platform has no health endpoint."""
-    url = HEALTH_URLS.get(platform)
-    if url is None:
-        return None
-    resp = requests.get(url, timeout=30)
+def latest_report_date(platform: str) -> date:
+    """Latest published report date from the platform's /health endpoint (no token, not rate limited)."""
+    resp = requests.get(HEALTH_URLS[platform], timeout=30)
     resp.raise_for_status()
     return date.fromisoformat(resp.json()["latest_report_date"])
 
 
 # --------------------------------------------------------------------------- Meta
 
+META_ACCOUNT_FIELDS = "id,account_id,name,currency,timezone_name"
 META_INSIGHT_FIELDS = ",".join([
-    "account_id", "account_name", "campaign_id", "campaign_name", "adset_id", "adset_name",
-    "ad_id", "ad_name", "objective", "spend", "impressions", "clicks", "reach",
-    "actions", "action_values",
+    "account_id", "account_name",
+    "campaign_id", "campaign_name", "adset_id", "adset_name", "ad_id", "ad_name",
+    "spend", "impressions", "clicks",
+    "actions",        # installs: mobile_app_install, purchases: app_custom_event.fb_mobile_purchase
+    "action_values",  # revenue: app_custom_event.fb_mobile_purchase
 ])
 
 
@@ -82,33 +92,34 @@ def _meta_pages(client: ApiClient, url: str, headers: dict, params: dict) -> Ite
         payload = client.request("GET", next_url, headers=headers)
 
 
-def fetch_meta(start: date, end: date) -> list[Row]:
+def fetch_meta(start: date, end: date) -> FetchResult:
     client = ApiClient("meta", _meta_classify)
     headers = {"Authorization": f"Bearer {_env('META_ACCESS_TOKEN')}"}
+    result = FetchResult()
 
     accounts: list[dict] = []
     for page in _meta_pages(client, f"{META_BASE}/me/adaccounts", headers,
-                            {"fields": "id,account_id,name", "limit": 500}):
+                            {"fields": META_ACCOUNT_FIELDS, "limit": 500}):
         accounts.extend(page)
+    result.reference["meta_ad_accounts"] = [{"id": a["account_id"], "payload": a} for a in accounts]
 
-    rows: list[Row] = []
     params = {
         "level": "ad",
         "fields": META_INSIGHT_FIELDS,
         "breakdowns": "country",
         "time_range": json.dumps({"since": start.isoformat(), "until": end.isoformat()}),
-        "time_increment": 1,
+        "time_increment": 1,  # one row per day (without it Meta sums the whole range)
         "limit": 500,
     }
     for acc in accounts:
         n = 0
         for page in _meta_pages(client, f"{META_BASE}/{acc['id']}/insights", headers, params):
             for rec in page:
-                rows.append({"report_date": rec["date_start"], "account_id": acc["account_id"], "payload": rec})
+                result.rows.append({"report_date": rec["date_start"], "account_id": acc["account_id"], "payload": rec})
                 n += 1
         log.info("meta %s (%s): %d rows", acc["account_id"], acc.get("name"), n)
-    log.info("meta: %d accounts, %d rows, %d requests", len(accounts), len(rows), client.request_count)
-    return rows
+    log.info("meta: %d accounts, %d rows, %d requests", len(accounts), len(result.rows), client.request_count)
+    return result
 
 
 # --------------------------------------------------------------------------- TikTok
@@ -116,14 +127,17 @@ def fetch_meta(start: date, end: date) -> list[Row]:
 TIKTOK_DIMENSIONS = ["ad_id", "stat_time_day", "country_code"]
 TIKTOK_METRICS = [
     "campaign_id", "campaign_name", "adgroup_id", "adgroup_name", "ad_name",
-    "spend", "impressions", "clicks", "conversion", "purchase", "total_purchase_value",
+    "spend", "impressions", "clicks",
+    "conversion",            # installs
+    "purchase",              # purchases
+    "total_purchase_value",  # revenue
 ]
 
 
 def _tiktok_classify(status: int, payload: Any, headers: Any) -> float | None:
     if not isinstance(payload, dict):
         raise ApiError(f"tiktok HTTP {status}: unexpected response")
-    code = payload.get("code")
+    code = payload.get("code")  # HTTP is 200 even on errors: the body code decides
     if code == 0:
         return None
     if code == 40100:  # "Too many requests. Please retry after N seconds."
@@ -132,14 +146,15 @@ def _tiktok_classify(status: int, payload: Any, headers: Any) -> float | None:
     raise ApiError(f"tiktok error code={code}: {payload.get('message')}")
 
 
-def fetch_tiktok(start: date, end: date) -> list[Row]:
+def fetch_tiktok(start: date, end: date) -> FetchResult:
     client = ApiClient("tiktok", _tiktok_classify)
     headers = {"Access-Token": _env("TIKTOK_ACCESS_TOKEN")}
+    result = FetchResult()
 
     payload = client.request("GET", f"{TIKTOK_BASE}/oauth2/advertiser/get/", headers=headers)
     advertisers = payload["data"]["list"]
+    result.reference["tiktok_advertisers"] = [{"id": a["advertiser_id"], "payload": a} for a in advertisers]
 
-    rows: list[Row] = []
     for adv in advertisers:
         advertiser_id = adv["advertiser_id"]
         params = {
@@ -159,27 +174,33 @@ def fetch_tiktok(start: date, end: date) -> list[Row]:
             data = payload["data"]
             for rec in data.get("list", []):
                 report_date = rec["dimensions"]["stat_time_day"][:10]  # "YYYY-MM-DD 00:00:00"
-                rows.append({"report_date": report_date, "account_id": advertiser_id, "payload": rec})
+                result.rows.append({"report_date": report_date, "account_id": advertiser_id, "payload": rec})
                 n += 1
             if page >= data.get("page_info", {}).get("total_page", 0):
                 break
             page += 1
         log.info("tiktok %s (%s): %d rows", advertiser_id, adv.get("advertiser_name"), n)
-    log.info("tiktok: %d advertisers, %d rows, %d requests", len(advertisers), len(rows), client.request_count)
-    return rows
+    log.info("tiktok: %d advertisers, %d rows, %d requests", len(advertisers), len(result.rows), client.request_count)
+    return result
 
 
 # --------------------------------------------------------------------------- Google Ads
 
-GOOGLE_QUERY = """
-SELECT segments.date, segments.geo_target_country,
-       campaign.id, campaign.name, ad_group.id, ad_group.name,
-       ad_group_ad.ad.id, ad_group_ad.ad.name,
-       metrics.impressions, metrics.clicks, metrics.cost_micros,
-       metrics.conversions, metrics.conversions_value, metrics.all_conversions
+GOOGLE_AD_QUERY = """
+SELECT campaign.id, campaign.name, ad_group.id, ad_group.name, ad_group_ad.ad.id, ad_group_ad.ad.name,
+       segments.date, segments.geo_target_country,
+       metrics.cost_micros, metrics.impressions, metrics.clicks,
+       metrics.conversions, metrics.all_conversions, metrics.conversions_value
 FROM ad_group_ad
 WHERE segments.date BETWEEN '{start}' AND '{end}'
 """.strip()
+GOOGLE_CUSTOMER_QUERY = (
+    "SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.time_zone FROM customer"
+)
+GOOGLE_GEO_QUERY = (
+    "SELECT geo_target_constant.id, geo_target_constant.country_code, geo_target_constant.name "
+    "FROM geo_target_constant"
+)
 
 
 def _google_classify(status: int, payload: Any, headers: Any) -> float | None:
@@ -194,7 +215,13 @@ def _google_classify(status: int, payload: Any, headers: Any) -> float | None:
     raise ApiError(f"google HTTP {status} {err.get('status')}: {err.get('message')}")
 
 
-def fetch_google(start: date, end: date) -> list[Row]:
+def _google_search(client: ApiClient, headers: dict, customer_id: str, query: str) -> list[dict]:
+    batches = client.request("POST", f"{GOOGLE_BASE}/customers/{customer_id}/googleAds:searchStream",
+                             headers=headers, json_body={"query": query})
+    return [rec for batch in batches for rec in batch.get("results", [])]  # read every batch
+
+
+def fetch_google(start: date, end: date) -> FetchResult:
     client = ApiClient("google", _google_classify)
     headers = {
         "Authorization": f"Bearer {_env('GOOGLE_ACCESS_TOKEN')}",
@@ -202,26 +229,36 @@ def fetch_google(start: date, end: date) -> list[Row]:
         "login-customer-id": GOOGLE_LOGIN_CUSTOMER_ID,
         "Content-Type": "application/json",
     }
+    result = FetchResult()
 
     payload = client.request("GET", f"{GOOGLE_BASE}/customers:listAccessibleCustomers", headers=headers)
     customer_ids = [name.split("/", 1)[1] for name in payload["resourceNames"]]
 
-    query = GOOGLE_QUERY.format(start=start.isoformat(), end=end.isoformat())
-    rows: list[Row] = []
+    # listAccessibleCustomers has ids only: names come from the customer resource
+    customers = []
     for customer_id in customer_ids:
-        batches = client.request("POST", f"{GOOGLE_BASE}/customers/{customer_id}/googleAds:searchStream",
-                                 headers=headers, json_body={"query": query})
+        for rec in _google_search(client, headers, customer_id, GOOGLE_CUSTOMER_QUERY):
+            customers.append({"id": customer_id, "payload": rec})
+    result.reference["google_customers"] = customers
+
+    # geoTargetConstants/<id> -> ISO-2 country code (static, same for every customer)
+    geo = _google_search(client, headers, customer_ids[0], GOOGLE_GEO_QUERY)
+    result.reference["google_geo_target_constants"] = [
+        {"id": rec["geoTargetConstant"]["id"], "payload": rec} for rec in geo
+    ]
+
+    query = GOOGLE_AD_QUERY.format(start=start.isoformat(), end=end.isoformat())
+    for customer_id in customer_ids:
         n = 0
-        for batch in batches:  # searchStream splits results into batches: read every one
-            for rec in batch.get("results", []):
-                rows.append({"report_date": rec["segments"]["date"], "account_id": customer_id, "payload": rec})
-                n += 1
+        for rec in _google_search(client, headers, customer_id, query):
+            result.rows.append({"report_date": rec["segments"]["date"], "account_id": customer_id, "payload": rec})
+            n += 1
         log.info("google %s: %d rows", customer_id, n)
-    log.info("google: %d customers, %d rows, %d requests", len(customer_ids), len(rows), client.request_count)
-    return rows
+    log.info("google: %d customers, %d rows, %d requests", len(customer_ids), len(result.rows), client.request_count)
+    return result
 
 
-FETCHERS: dict[str, Callable[[date, date], list[Row]]] = {
+FETCHERS: dict[str, Callable[[date, date], FetchResult]] = {
     "meta": fetch_meta,
     "tiktok": fetch_tiktok,
     "google": fetch_google,

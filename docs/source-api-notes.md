@@ -1,6 +1,6 @@
 # Ghi chú API nguồn Marketing
 
-Tóm tắt từ https://ads-docs.huydata.com (đọc ngày 2026-12-04). Khi có mâu thuẫn, tài liệu gốc là chuẩn.
+Tóm tắt từ https://ads-docs.huydata.com và notebook "Big Project 2 | Solution" (đọc ngày 2026-12-04). Khi có mâu thuẫn, tài liệu gốc là chuẩn.
 
 ## Quy tắc chung (cả 3 nền tảng)
 
@@ -32,7 +32,7 @@ Tóm tắt từ https://ads-docs.huydata.com (đọc ngày 2026-12-04). Khi có 
 | Revenue | `action_values[app_custom_event.fb_mobile_purchase]` | `total_purchase_value` | `conversionsValue` (USD, không phải micros) |
 | Lỗi rate limit | HTTP 400, `error.code=17` (subcode 2446079), không có Retry-After: chờ 60s | HTTP 200, `code=40100`, số giây nằm trong message | HTTP 429, header `Retry-After` |
 | Lỗi token | `error.code` 104, 190 | `code` 40105 | 401 `UNAUTHENTICATED` |
-| `/health` | `GET https://graph.huydata.com/health` | Không có | `GET https://googleads.huydata.com/health` |
+| `/health` | `GET https://graph.huydata.com/health` | `GET https://business-api.huydata.com/health` | `GET https://googleads.huydata.com/health` |
 
 Không retry các lỗi do request sai (tham số, token, quyền). Chỉ retry rate limit và lỗi mạng/5xx.
 
@@ -64,3 +64,17 @@ Tên campaign theo mẫu `{GAME}_{FB|TT|GG}_{OS}_{GEO}_{OBJECTIVE}_{YYYYMM}`, v�
 - Giữ mọi id dưới dạng chuỗi (17–19 chữ số).
 - Không log URL `paging.next` của Meta vì nó chứa token.
 - Ở bronze giữ nguyên JSON/các cột như nguồn trả về. Việc tách `actions`, đổi micros sang USD, map quốc gia làm ở staging (dbt).
+
+## Bảng bronze (`bronze_marketing`)
+
+| Bảng | Nguồn | Cách ghi |
+|---|---|---|
+| `meta_ad_insights` | `/act_<id>/insights`, `level=ad`, `breakdowns=country`, `time_increment=1` | Ghi đè theo partition `report_date` |
+| `tiktok_ad_report` | `/report/integrated/get/`, `AUCTION_AD`, dimensions `ad_id, stat_time_day, country_code` | Ghi đè theo partition `report_date` |
+| `google_ads_ad_report` | GAQL `FROM ad_group_ad` | Ghi đè theo partition `report_date` |
+| `meta_ad_accounts` | `/me/adaccounts` | Thay toàn bộ mỗi lần chạy |
+| `tiktok_advertisers` | `/oauth2/advertiser/get/` | Thay toàn bộ mỗi lần chạy |
+| `google_customers` | GAQL `FROM customer` (tên tài khoản) | Thay toàn bộ mỗi lần chạy |
+| `google_geo_target_constants` | GAQL `FROM geo_target_constant` (mã số → ISO-2) | Thay toàn bộ mỗi lần chạy |
+
+Bảng chung theo mục 1.9 của notebook (`report_date, platform, account_id/name, campaign/adset/ad id+name, country_code, spend_usd, impressions, clicks, installs, purchases, purchase_value_usd`) được dựng ở tầng staging/silver bằng dbt, khoá duy nhất `(report_date, platform, ad_id, country_code)`.
