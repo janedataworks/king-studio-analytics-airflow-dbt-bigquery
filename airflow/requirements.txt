@@ -1,0 +1,3 @@
+# Installed into the Airflow environment (same env as Airflow itself).
+# dbt is NOT listed here: it lives in a separate venv (see Dockerfile).
+astronomer-cosmos==1.16.0
