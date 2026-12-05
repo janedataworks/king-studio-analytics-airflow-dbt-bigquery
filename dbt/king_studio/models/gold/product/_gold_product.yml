@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: fct_user_activity_daily
+    description: "Player activity, grain day x player. Additive numbers only."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [date_key, user_key]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: game_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_game'), field: game_key}
+      - name: user_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_user'), field: user_key}
+      - name: country_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_country'), field: country_key}
+      - name: sessions
+        data_tests: [not_null, non_negative]
+      - name: engagement_time_sec
+        data_tests: [not_null, non_negative]
+      - name: ad_revenue_usd
+        data_tests: [not_null, non_negative]
+      - name: iap_revenue_usd
+        data_tests: [not_null, non_negative]
+
+  - name: dim_user
+    description: "One row per player: install attributes and latest state."
+    columns:
+      - name: user_key
+        data_tests: [unique, not_null]
+      - name: user_pseudo_id
+        data_tests: [unique, not_null]

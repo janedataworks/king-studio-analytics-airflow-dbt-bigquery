@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: bronze_product
+    description: "GA4 / Firebase events copied unchanged (nested) by the product_daily DAG."
+    schema: bronze_product
+    tables:
+      - name: ga4_events
+        description: "One row per GA4 event. Partition _shard_date (= event date), cluster event_name."
+        config:
+          loaded_at_field: _loaded_at
+          freshness:
+            warn_after: {count: 26, period: hour}
+            error_after: {count: 50, period: hour}

@@ -1,0 +1,33 @@
+event_name,event_label,event_group,is_tracked
+ad_complete,Ad Complete,Ads,true
+ad_impression,Ad Impression,Ads,true
+ad_request,Ad Request,Ads,true
+ad_reward,Ad Reward,Ads,true
+app_clear_data,App Clear Data,System,false
+app_exception,App Exception,System,false
+app_remove,App Remove,System,false
+app_update,App Update,System,false
+egg_hatching,Egg Hatching,Feature,true
+firebase_campaign,Firebase Campaign,System,false
+first_open,First Open,Session,true
+grinch_gift_heist_end,Grinch Gift Heist End,Feature,true
+iap_click,IAP Click,IAP,true
+iap_purchase,IAP Purchase,IAP,true
+iap_show,IAP Show,IAP,true
+in_app_purchase,In-App Purchase,IAP,true
+island_race_finish,Island Race Finish,Feature,true
+land_decor_unlock,Land Decor Unlock,Feature,true
+level_end,Level End,Level,true
+level_exit,Level Exit,Level,true
+level_reopen,Level Reopen,Level,true
+level_start,Level Start,Level,true
+lucky_spin,Lucky Spin,Feature,true
+os_update,OS Update,System,false
+resource_earn,Resource Earn,Economy,true
+resource_spend,Resource Spend,Economy,true
+screen_view,Screen View,Session,false
+segment_change,Segment Change,User,true
+session_start,Session Start,Session,true
+sky_race_finish,Sky Race Finish,Feature,true
+user_engagement,User Engagement,Session,true
+user_info,User Info,User,true

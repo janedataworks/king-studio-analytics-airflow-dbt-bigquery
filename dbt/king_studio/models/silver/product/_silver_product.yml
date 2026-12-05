@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: events
+    description: "All Firebase events, flat, one row per event (duplicates removed)."
+    columns:
+      - name: event_key
+        data_tests: [unique, not_null]
+      - name: event_date
+        data_tests: [not_null]
+
+  - name: user_daily
+    description: "One row per player per day: sessions, play time, levels, ads and IAP."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [event_date, user_pseudo_id]
+    columns:
+      - name: game_code
+        data_tests: [not_null]
+      - name: events
+        data_tests: [non_negative]
+      - name: sessions
+        data_tests: [non_negative]
+      - name: engagement_time_sec
+        data_tests: [non_negative]
+      - name: ad_revenue_usd
+        data_tests: [non_negative]
+      - name: iap_revenue_usd
+        data_tests: [non_negative]

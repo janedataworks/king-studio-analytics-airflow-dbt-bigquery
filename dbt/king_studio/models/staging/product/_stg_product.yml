@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: stg_firebase__events
+    description: >
+      Flattened GA4 events of Candy Crush Saga, one row per event. Event parameters are named
+      once (mode, level, result ...), user properties carry the up_ prefix.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "event_date = _shard_date"
+          config:
+            severity: warn
+    columns:
+      - name: event_key
+        description: "Hash of user, timestamp, event name and batch ids. GA4 sometimes sends an event twice: silver keeps one."
+        data_tests:
+          - unique:
+              config: {severity: warn}
+          - not_null
+      - name: event_date
+        data_tests: [not_null]
+      - name: event_ts
+        data_tests: [not_null]
+      - name: event_name
+        description: "Raw GA4 event name (key)."
+        data_tests:
+          - not_null
+          - relationships:     # a new event appears -> add it to seed firebase_events
+              arguments: {to: ref('firebase_events'), field: event_name}
+              config: {severity: warn}
+      - name: event_label
+        description: "Title Case display name, e.g. Level End."
+      - name: game_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('games'), field: game_code}
+      - name: user_pseudo_id
+        data_tests: [not_null]
+      - name: platform
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['Android', 'iOS']}
+      - name: country_code
+        description: "ISO-2 from seed countries (matched on GA4's country name)."
+        data_tests:
+          - relationships:
+              arguments: {to: ref('countries'), field: country_code}
