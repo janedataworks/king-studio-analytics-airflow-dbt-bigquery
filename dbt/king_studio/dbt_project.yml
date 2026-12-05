@@ -26,6 +26,9 @@ seeds:
 
 models:
   king_studio:
+    # Incremental model whose columns changed: stop with an error instead of silently ignoring
+    # the new column. Fix: dbt build --select <model> --full-refresh
+    +on_schema_change: fail
     staging:
       +materialized: view
       marketing:

@@ -28,6 +28,9 @@ models:
           - not_null
           - relationships:
               arguments: {to: ref('dim_country'), field: country_key}
+      - name: days_since_install
+        description: "0 = install day. Retention Dn = players with days_since_install = n / cohort size."
+        data_tests: [not_null, non_negative]
       - name: sessions
         data_tests: [not_null, non_negative]
       - name: engagement_time_sec
@@ -44,3 +47,41 @@ models:
         data_tests: [unique, not_null]
       - name: user_pseudo_id
         data_tests: [unique, not_null]
+      - name: install_date
+        data_tests: [not_null]
+
+  - name: fct_level_daily
+    description: "Level play, grain day x player x level x difficulty. Additive numbers only."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [date_key, user_key, level, level_difficulty]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: game_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_game'), field: game_key}
+      - name: user_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_user'), field: user_key}
+      - name: level
+        data_tests: [not_null]
+      - name: level_difficulty
+        description: "Difficulty of the level (GA4 param mode)."
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['Normal', 'Medium', 'Hard', 'VeryHard', 'Unknown']}
+      - name: attempts
+        data_tests: [non_negative]
+      - name: play_time_sec
+        data_tests: [non_negative]
+      - name: boosters_used
+        data_tests: [non_negative]
