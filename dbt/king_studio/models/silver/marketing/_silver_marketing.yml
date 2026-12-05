@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: ad_performance
+    description: "Ads performance of the 3 platforms in one table. Grain: report_date x platform x ad x country."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [report_date, platform, ad_id, country_code]
+    columns:
+      - name: report_date
+        data_tests: [not_null]
+      - name: platform
+        data_tests: [not_null]
+      - name: game_code
+        data_tests: [not_null]
+      - name: spend_usd
+        data_tests: [not_null, non_negative]
+      - name: impressions
+        data_tests: [not_null, non_negative]
+      - name: clicks
+        data_tests: [not_null, non_negative]
+      - name: installs
+        data_tests: [not_null, non_negative]
+      - name: purchases
+        data_tests: [not_null, non_negative]
+      - name: purchase_value_usd
+        data_tests: [not_null, non_negative]

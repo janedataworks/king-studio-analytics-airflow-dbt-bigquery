@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: dim_game
+    description: "The 10 King Studio games."
+    columns:
+      - name: game_key
+        data_tests: [unique, not_null]
+      - name: game_code
+        data_tests: [unique, not_null]
+
+  - name: dim_country
+    description: "Countries (ISO-2 code and name)."
+    columns:
+      - name: country_key
+        data_tests: [unique, not_null]
+      - name: country_code
+        data_tests: [unique, not_null]
+
+  - name: dim_date
+    description: "Calendar, one row per day. Date table of the Power BI model."
+    columns:
+      - name: date_key
+        description: "YYYYMMDD as an integer."
+        data_tests: [unique, not_null]
+      - name: date
+        data_tests: [unique, not_null]

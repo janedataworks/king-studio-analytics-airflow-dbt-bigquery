@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: fct_ad_performance_daily
+    description: "Ads performance, grain day x ad x country. Additive numbers only."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [date_key, ad_key, country_key]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: game_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_game'), field: game_key}
+      - name: platform_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_platform'), field: platform_key}
+      - name: campaign_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_campaign'), field: campaign_key}
+      - name: ad_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_ad'), field: ad_key}
+      - name: country_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_country'), field: country_key}
+      - name: spend_usd
+        data_tests: [not_null, non_negative]
+      - name: impressions
+        data_tests: [not_null, non_negative]
+      - name: clicks
+        data_tests: [not_null, non_negative]
+      - name: installs
+        data_tests: [not_null, non_negative]
+      - name: purchases
+        data_tests: [not_null, non_negative]
+      - name: purchase_value_usd
+        data_tests: [not_null, non_negative]
+
+  - name: dim_platform
+    description: "Meta, TikTok, Google Ads."
+    columns:
+      - name: platform_key
+        data_tests: [unique, not_null]
+
+  - name: dim_campaign
+    description: "One row per campaign."
+    columns:
+      - name: campaign_key
+        data_tests: [unique, not_null]
+
+  - name: dim_ad
+    description: "One row per ad (creative), with format / concept / version from the ad name."
+    columns:
+      - name: ad_key
+        data_tests: [unique, not_null]
+      - name: creative_format
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['Video', 'Image', 'Playable']}
