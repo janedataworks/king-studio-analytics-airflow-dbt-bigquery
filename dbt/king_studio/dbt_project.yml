@@ -19,6 +19,11 @@ vars:
   start_date: null
   end_date: null
 
+seeds:
+  king_studio:
+    +schema: seeds        # static reference lists: games, game_accounts, countries
+    +tags: [shared]
+
 models:
   king_studio:
     staging:

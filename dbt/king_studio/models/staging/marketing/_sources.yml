@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: bronze_marketing
+    description: "Raw ads API data written by the marketing_daily DAG. One JSON payload per API record."
+    schema: bronze_marketing
+    config:
+      loaded_at_field: _loaded_at
+      freshness:                       # dbt source freshness: the DAG runs once a day at 01:00 UTC
+        warn_after: {count: 26, period: hour}
+        error_after: {count: 50, period: hour}
+    tables:
+      - name: meta_ad_insights
+        description: "Meta /insights, ad x country x day. Partition report_date."
+      - name: tiktok_ad_report
+        description: "TikTok /report/integrated/get/, ad x country x day. Partition report_date."
+      - name: google_ads_ad_report
+        description: "Google Ads GAQL ad_group_ad, ad x country x day. Partition report_date."
+      - name: meta_ad_accounts
+        description: "Snapshot of Meta ad accounts, replaced every run."
+        config: {freshness: null}
+      - name: tiktok_advertisers
+        description: "Snapshot of TikTok advertisers, replaced every run."
+        config: {freshness: null}
+      - name: google_customers
+        description: "Snapshot of Google Ads customers, replaced every run."
+        config: {freshness: null}
+      - name: google_geo_target_constants
+        description: "Google geo target id -> ISO-2 country, replaced every run."
+        config: {freshness: null}

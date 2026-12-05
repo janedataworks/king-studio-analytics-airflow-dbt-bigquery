@@ -14,6 +14,7 @@ __pycache__/
 dbt/king_studio/target/
 dbt/king_studio/dbt_packages/
 dbt/king_studio/logs/
+dbt/king_studio/.user.yml
 .venv/
 venv/
 

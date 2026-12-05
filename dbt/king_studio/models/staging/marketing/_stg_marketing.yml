@@ -1,0 +1,116 @@
+version: 2
+
+# The three ad report models share one column list (YAML anchor &ad_report_columns),
+# so Meta, TikTok and Google Ads are documented and tested the same way.
+
+models:
+  - name: stg_meta__ad_insights
+    description: "Meta ad x country x day, parsed from bronze JSON. Grain: report_date, ad_id, country_code."
+    data_tests: &ad_report_grain
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [report_date, platform, ad_id, country_code]
+    columns: &ad_report_columns
+      - name: report_date
+        description: "Day the numbers belong to (UTC)."
+        data_tests: [not_null]
+      - name: platform
+        description: "Meta, TikTok or Google Ads."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['Meta', 'TikTok', 'Google Ads']}
+      - name: game_code
+        description: "Game of the ad account (seed game_accounts)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('games'), field: game_code}
+      - name: account_id
+        data_tests: [not_null]
+      - name: account_name
+        data_tests: [not_null]
+      - name: campaign_id
+        data_tests: [not_null]
+      - name: campaign_name
+        data_tests: [not_null]
+      - name: campaign_os
+        description: "Android or iOS, from the campaign name."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['Android', 'iOS']}
+      - name: campaign_geo
+        description: "Target region code in the campaign name (T1, SEA, LATAM, EA)."
+      - name: campaign_objective
+        description: "Install or Value, from the campaign name."
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['Install', 'Value']}
+      - name: campaign_launch_month
+        description: "First day of the YYYYMM in the campaign name."
+      - name: adgroup_id
+        description: "Meta adset / TikTok adgroup / Google ad group."
+        data_tests: [not_null]
+      - name: ad_id
+        data_tests: [not_null]
+      - name: country_code
+        description: "ISO-2 country."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('countries'), field: country_code}
+      - name: country_name
+        data_tests: [not_null]
+      - name: spend_usd
+        description: "Spend in USD."
+      - name: impressions
+      - name: clicks
+      - name: installs
+      - name: purchases
+      - name: purchase_value_usd
+        description: "Purchase revenue in USD."
+
+  - name: stg_tiktok__ad_report
+    description: "TikTok ad x country x day, parsed from bronze JSON. Grain: report_date, ad_id, country_code."
+    data_tests: *ad_report_grain
+    columns: *ad_report_columns
+
+  - name: stg_google__ad_report
+    description: "Google Ads ad x country x day, parsed from bronze JSON. Grain: report_date, ad_id, country_code."
+    data_tests: *ad_report_grain
+    columns: *ad_report_columns
+
+  - name: stg_meta__ad_accounts
+    description: "Meta ad accounts."
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: currency
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['USD']}
+
+  - name: stg_tiktok__advertisers
+    description: "TikTok advertisers (ad accounts)."
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+
+  - name: stg_google__customers
+    description: "Google Ads customers (ad accounts)."
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: currency
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['USD']}
+
+  - name: stg_google__geo
+    description: "Google geo target id -> ISO-2 country."
+    columns:
+      - name: geo_id
+        data_tests: [unique, not_null]
+      - name: country_code
+        data_tests: [not_null]

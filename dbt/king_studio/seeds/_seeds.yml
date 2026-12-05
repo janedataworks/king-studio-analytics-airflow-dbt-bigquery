@@ -1,0 +1,34 @@
+version: 2
+
+seeds:
+  - name: games
+    description: "The 10 King Studio games. Source for dim_game."
+    config:
+      column_types: {game_code: string, game_name: string, os: string, store_app_id: string}
+    columns:
+      - name: game_code
+        data_tests: [unique, not_null]
+
+  - name: game_accounts
+    description: "Which game each ad account belongs to (no ads platform has a game column)."
+    config:
+      column_types: {platform: string, account_id: string, game_code: string}  # ids stay strings
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [platform, account_id]
+    columns:
+      - name: game_code
+        data_tests:
+          - relationships:
+              arguments: {to: ref('games'), field: game_code}
+
+  - name: countries
+    description: "ISO-2 code -> country name (Google naming, same as GA4 geo.country). Shared by both pipelines."
+    config:
+      column_types: {country_code: string, country_name: string}
+    columns:
+      - name: country_code
+        data_tests: [unique, not_null]
+      - name: country_name
+        data_tests: [unique, not_null]
