@@ -1,0 +1,51 @@
+# King Studio data platform: dbt project (BigQuery)
+# Layers: bronze (Airflow, read via source()) -> staging (view) -> silver (incremental) -> gold (table, star schema)
+# Dataset of each model = folder's +schema, prefixed with dev_ outside prod (macros/generate_schema_name.sql)
+
+name: king_studio
+version: "1.0.0"
+profile: king_studio
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+analysis-paths: ["analyses"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Report / event dates of the run. Airflow passes the same window its ingest tasks loaded,
+  # so silver re-writes those partitions (3-day attribution window, late GA4 events).
+  start_date: null
+  end_date: null
+
+models:
+  king_studio:
+    staging:
+      +materialized: view
+      marketing:
+        +schema: stg_marketing
+        +tags: [marketing]
+      product:
+        +schema: stg_product
+        +tags: [product]
+    silver:
+      +materialized: incremental
+      +incremental_strategy: insert_overwrite
+      marketing:
+        +schema: silver_marketing
+        +tags: [marketing]
+      product:
+        +schema: silver_product
+        +tags: [product]
+    gold:
+      +materialized: table
+      marketing:
+        +schema: gold_marketing
+        +tags: [marketing]
+      product:
+        +schema: gold_product
+        +tags: [product]
+      shared:
+        +schema: gold_shared
+        +tags: [shared]

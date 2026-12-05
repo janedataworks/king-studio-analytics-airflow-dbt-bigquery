@@ -1,0 +1,19 @@
+# Connection to BigQuery. Every secret / environment value comes from env_var(), nothing hard-coded.
+# DBT_TARGET: dev -> datasets dev_<layer>_<domain>, prod -> <layer>_<domain>
+king_studio:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev: &bigquery
+      type: bigquery
+      method: service-account
+      keyfile: "{{ env_var('DBT_KEYFILE') }}"
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      location: "{{ env_var('BQ_LOCATION') }}"
+      dataset: dev_dbt          # only for models without +schema
+      threads: 4
+      priority: interactive
+      job_execution_timeout_seconds: 600
+      job_retries: 1
+    prod:
+      <<: *bigquery
+      dataset: dbt
