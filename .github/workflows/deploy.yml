@@ -1,0 +1,60 @@
+# CD: after CI passes on a push to main, deploy that exact commit to the GCP VM over SSH.
+# The VM runs scripts/deploy.sh: build image, airflow-init (migrations + dbt deps), restart, check DAG imports.
+# Secrets: VM_HOST (static IP), VM_USER (deploy), VM_SSH_KEY (private key), VM_KNOWN_HOSTS (ssh-keyscan of the VM).
+# Until those secrets exist the job only prints a notice.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:     # redeploy main by hand (Actions > Deploy > Run workflow)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vm
+  cancel-in-progress: false   # never stop a deploy halfway
+
+jobs:
+  deploy:
+    name: deploy to VM
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      HAS_VM: ${{ secrets.VM_HOST != '' && secrets.VM_SSH_KEY != '' }}
+    steps:
+      - name: VM secrets not set yet
+        if: env.HAS_VM != 'true'
+        run: echo "::notice::VM_HOST / VM_SSH_KEY not set, skipping deploy"
+      - name: SSH key and known host
+        if: env.HAS_VM == 'true'
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts   # host key pinned: no StrictHostKeyChecking=no
+      - name: Pull the CI-tested commit and deploy
+        if: env.HAS_VM == 'true'
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "$VM_USER@$VM_HOST" bash -s -- "$SHA" <<'REMOTE'
+            set -euo pipefail
+            cd /opt/king-studio
+            git fetch --quiet origin main
+            git reset --hard "$1"          # exactly the commit CI tested (.env, secrets/, logs/ are untracked)
+            bash scripts/deploy.sh
+          REMOTE
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
