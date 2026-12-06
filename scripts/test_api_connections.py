@@ -27,7 +27,7 @@ GOOGLE_BASE = "https://googleads.huydata.com/v18"
 GOOGLE_HEALTH = "https://googleads.huydata.com/health"
 GOOGLE_LOGIN_CUSTOMER_ID = "9990001111"
 
-# Test game: Candy Crush Saga (see docs/source-api-notes.md)
+# Test game: Candy Crush Saga
 META_ACCOUNT = "act_199454714457591"
 TIKTOK_ADVERTISER = "7643153585721644371"
 GOOGLE_CUSTOMER = "5423891542"

@@ -22,3 +22,6 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# Internal notes (API notes, VM runbook, playbook): kept on the laptop only, never pushed
+docs/
