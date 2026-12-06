@@ -106,6 +106,10 @@ jobs:
               echo "::error::selector $s includes shared nodes (build them in dbt_manual_shared)"; exit 1
             fi
           done
+          # and the shared selector must not run tests of staging / fact models (they may not exist yet)
+          if dbt ls --selector shared --resource-type test --quiet --output name | grep -E '(stg|fct)_'; then
+            echo "::error::selector shared includes staging / fact tests (use indirect_selection: cautious)"; exit 1
+          fi
       - name: Write service account key
         if: env.HAS_KEY == 'true'
         env:

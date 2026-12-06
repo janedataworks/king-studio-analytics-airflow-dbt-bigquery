@@ -17,3 +17,7 @@ selectors:
     definition:
       method: tag
       value: shared
+      # Only tests whose every parent is shared. The default (eager) also pulls in
+      # relationships tests of staging / fact models -> seeds / dims, which fail on a new
+      # environment where those models do not exist yet; the daily DAGs already run them.
+      indirect_selection: cautious
