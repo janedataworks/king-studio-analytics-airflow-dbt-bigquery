@@ -19,8 +19,13 @@ SELECT campaign.id, campaign.name, ad_group.id, ad_group.name, ad_group_ad.ad.id
 FROM ad_group_ad
 WHERE segments.date BETWEEN '{start}' AND '{end}'
 """
-CUSTOMER_QUERY = "SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.time_zone FROM customer"
-GEO_QUERY = "SELECT geo_target_constant.id, geo_target_constant.country_code, geo_target_constant.name FROM geo_target_constant"
+CUSTOMER_QUERY = (
+    "SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.time_zone FROM customer"
+)
+GEO_QUERY = (
+    "SELECT geo_target_constant.id, geo_target_constant.country_code, geo_target_constant.name"
+    " FROM geo_target_constant"
+)
 
 
 def classify(status, payload, headers):

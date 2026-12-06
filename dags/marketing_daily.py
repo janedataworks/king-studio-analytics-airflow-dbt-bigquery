@@ -13,7 +13,7 @@ Backfill: trigger manually with params start/end (YYYY-MM-DD). Data starts 2026-
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pendulum
 from airflow.sdk import Param, dag, get_current_context, task
@@ -46,7 +46,8 @@ def marketing_daily():
 
     @task(retries=0)
     def resolve_window() -> dict:
-        from include.window import WindowError, resolve_window as _resolve
+        from include.window import WindowError
+        from include.window import resolve_window as _resolve
 
         ctx = get_current_context()
         try:
@@ -83,7 +84,7 @@ def marketing_daily():
             raise RuntimeError(f"{platform}: API returned dates outside {start} .. {end}")
 
         client = get_client()
-        loaded_at = datetime.now(timezone.utc)
+        loaded_at = datetime.now(UTC)
         for table_name, records in result.reference.items():
             write_reference(client, table_name, records, loaded_at)
         counts = {str(d): write_report_day(client, platform, d, by_date[d], loaded_at) for d in window_dates(window)}

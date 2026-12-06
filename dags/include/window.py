@@ -6,7 +6,7 @@ Backfill: params start / end (YYYY-MM-DD) of a manual trigger.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 LOOKBACK_DAYS = 3
 
@@ -24,7 +24,7 @@ def resolve_window(params: dict, run_after: datetime, first_date: date) -> dict[
         if start > end or start < first_date:
             raise WindowError(f"Invalid window {start} .. {end} (data starts {first_date})")
     else:
-        end = run_after.astimezone(timezone.utc).date() - timedelta(days=1)
+        end = run_after.astimezone(UTC).date() - timedelta(days=1)
         start = max(end - timedelta(days=LOOKBACK_DAYS - 1), first_date)
     return {"start": start.isoformat(), "end": end.isoformat()}
 
