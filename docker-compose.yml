@@ -141,6 +141,8 @@ services:
           echo -e "\033[1;33mWARNING!!!: At least 10 GBs of disk recommended.\e[0m"
         fi
         mkdir -v -p /opt/airflow/{logs,dags,dbt}
+        echo "Installing dbt packages (dbt_utils) once, so Cosmos tasks do not run dbt deps"
+        /opt/airflow/dbt_venv/bin/dbt deps --project-dir /opt/airflow/dbt/king_studio --profiles-dir /opt/airflow/dbt/king_studio
         echo "Airflow version:"
         /entrypoint airflow version
         echo "Change ownership of files in /opt/airflow to ${AIRFLOW_UID:-50000}:0"

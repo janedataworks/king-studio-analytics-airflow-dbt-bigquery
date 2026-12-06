@@ -1,0 +1,19 @@
+# Named selections, the same everywhere: local (dbt build --selector marketing), CI and Airflow (Cosmos selector=).
+selectors:
+  - name: marketing
+    description: "marketing_daily: bronze_marketing freshness, staging, silver, gold_marketing and their tests"
+    definition:
+      method: tag
+      value: marketing
+
+  - name: product
+    description: "product_daily: bronze_product freshness, staging, silver, gold_product and their tests"
+    definition:
+      method: tag
+      value: product
+
+  - name: shared
+    description: "dbt_manual_shared: seeds and gold_shared dimensions (dim_date, dim_game, dim_country)"
+    definition:
+      method: tag
+      value: shared

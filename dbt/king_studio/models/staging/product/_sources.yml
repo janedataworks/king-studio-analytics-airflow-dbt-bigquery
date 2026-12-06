@@ -4,6 +4,8 @@ sources:
   - name: bronze_product
     description: "GA4 / Firebase events copied unchanged (nested) by the product_daily DAG."
     schema: bronze_product
+    config:
+      tags: [product]
     tables:
       - name: ga4_events
         description: "One row per GA4 event. Partition _shard_date (= event date), cluster event_name."

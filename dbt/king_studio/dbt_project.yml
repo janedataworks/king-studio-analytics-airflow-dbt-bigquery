@@ -57,3 +57,11 @@ models:
       shared:
         +schema: gold_shared
         +tags: [shared]
+
+data_tests:
+  king_studio:
+    staging:
+      product:
+        # stg_firebase__events is a view over all of bronze (~1.6 GiB): test only the run window.
+        # 'run_window:<column>' is expanded by macros/get_where_subquery.sql
+        +where: "run_window:_shard_date"

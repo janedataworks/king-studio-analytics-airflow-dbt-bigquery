@@ -6,7 +6,7 @@ each run re-loads the last 3 days. Bronze keeps every event and column unchanged
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from google.api_core.exceptions import NotFound
 from google.cloud import bigquery
@@ -16,7 +16,6 @@ from include.bigquery.load import BRONZE_PRODUCT, copy_query_to_partition, ensur
 
 SOURCE_DATASET = "raw_zone"
 FIRST_EVENT_DATE = date(2026, 11, 5)  # first table copied by the transfer
-LOOKBACK_DAYS = 3
 
 COPY_SQL = """
 SELECT src.*, @shard_date AS _shard_date, @source AS _source, CURRENT_TIMESTAMP() AS _loaded_at
@@ -34,12 +33,6 @@ def source_rows(client: bigquery.Client, d: date) -> int:
         return client.get_table(source_table(client, d)).num_rows
     except NotFound:
         return 0
-
-
-def report_window(run_date: date) -> tuple[date, date]:
-    """Event dates to load on run_date: the 3 days before it (never before the first table)."""
-    end = run_date - timedelta(days=1)
-    return max(end - timedelta(days=LOOKBACK_DAYS - 1), FIRST_EVENT_DATE), end
 
 
 def copy_day(client: bigquery.Client, d: date) -> int:

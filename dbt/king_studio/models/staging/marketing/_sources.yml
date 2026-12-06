@@ -5,6 +5,7 @@ sources:
     description: "Raw ads API data written by the marketing_daily DAG. One JSON payload per API record."
     schema: bronze_marketing
     config:
+      tags: [marketing]
       loaded_at_field: _loaded_at
       freshness:                       # dbt source freshness: the DAG runs once a day at 01:00 UTC
         warn_after: {count: 26, period: hour}
