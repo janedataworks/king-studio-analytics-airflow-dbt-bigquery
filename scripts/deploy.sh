@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 for f in .env secrets/gcp-sa.json; do
-  [ -f "$f" ] || { echo "Missing $f (see docs/runbook-vm.md)" >&2; exit 1; }
+  [ -f "$f" ] || { echo "Missing $f (copy it from the laptop with scp, see the VM runbook)" >&2; exit 1; }
 done
 grep -q '^DBT_TARGET=prod$' .env || { echo ".env must set DBT_TARGET=prod on the VM" >&2; exit 1; }
 

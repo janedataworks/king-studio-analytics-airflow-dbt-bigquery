@@ -29,7 +29,7 @@ docker --version && docker compose version
 
 echo "== 2. deploy user (created by GCP from the SSH key added in the console)"
 if ! id "$DEPLOY_USER" >/dev/null 2>&1; then
-  echo "User $DEPLOY_USER does not exist: add the deploy SSH public key to the VM first (see docs/runbook-vm.md)" >&2
+  echo "User $DEPLOY_USER does not exist: add the deploy SSH public key to the VM first (VM > Edit > SSH keys)" >&2
   exit 1
 fi
 sudo usermod -aG docker "$DEPLOY_USER"
@@ -45,6 +45,6 @@ sudo chmod 700 "$APP_DIR/secrets"
 sudo -u "$DEPLOY_USER" git config --global --add safe.directory "$APP_DIR"
 
 echo
-echo "Done. Next (docs/runbook-vm.md, part 2):"
+echo "Done. Next:"
 echo "  - put .env and secrets/gcp-sa.json into $APP_DIR (owner $DEPLOY_USER)"
 echo "  - log out and back in (docker group), then: sudo -u $DEPLOY_USER bash $APP_DIR/scripts/deploy.sh"
