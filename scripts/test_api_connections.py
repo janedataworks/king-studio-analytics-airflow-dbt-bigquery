@@ -17,7 +17,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, timedelta, timezone, datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 META_BASE = "https://graph.huydata.com/v21.0"
@@ -93,7 +93,8 @@ def test_meta(token: str, day: str) -> bool:
         show("list ad accounts", True, f"{len(p['data'])} accounts")
         sample(p["data"])
     else:
-        ok = show("list ad accounts", False, f"HTTP {status} {json.dumps(p.get('error', p) if isinstance(p, dict) else p)}")
+        err = p.get("error", p) if isinstance(p, dict) else p
+        ok = show("list ad accounts", False, f"HTTP {status} {json.dumps(err)}")
 
     params = {
         "level": "ad",
@@ -109,7 +110,8 @@ def test_meta(token: str, day: str) -> bool:
         show(f"insights {META_ACCOUNT} {day}", True, f"{len(p['data'])} rows on first page, more pages: {has_next}")
         sample(p["data"])
     else:
-        ok = show(f"insights {META_ACCOUNT} {day}", False, f"HTTP {status} {json.dumps(p.get('error', p) if isinstance(p, dict) else p)}")
+        err = p.get("error", p) if isinstance(p, dict) else p
+        ok = show(f"insights {META_ACCOUNT} {day}", False, f"HTTP {status} {json.dumps(err)}")
     return ok
 
 
@@ -142,7 +144,8 @@ def test_tiktok(token: str, day: str) -> bool:
         data = p.get("data", {})
         info = data.get("page_info", {})
         show(f"report {TIKTOK_ADVERTISER} {day}", True,
-             f"{len(data.get('list', []))} rows, total_number={info.get('total_number')}, total_page={info.get('total_page')}")
+             f"{len(data.get('list', []))} rows, total_number={info.get('total_number')}, "
+             f"total_page={info.get('total_page')}")
         sample(data.get("list", []))
     else:
         ok = show(f"report {TIKTOK_ADVERTISER} {day}", False, f"HTTP {status} {p}")
@@ -172,7 +175,8 @@ def test_google(token: str, dev_token: str, day: str) -> bool:
         "metrics.cost_micros, metrics.conversions, metrics.conversions_value, metrics.all_conversions "
         f"FROM ad_group_ad WHERE segments.date = '{day}'"
     )
-    status, p, _ = http("POST", f"{GOOGLE_BASE}/customers/{GOOGLE_CUSTOMER}/googleAds:searchStream", headers, {"query": query})
+    url = f"{GOOGLE_BASE}/customers/{GOOGLE_CUSTOMER}/googleAds:searchStream"
+    status, p, _ = http("POST", url, headers, {"query": query})
     if status == 200 and isinstance(p, list):
         rows = [r for batch in p for r in batch.get("results", [])]
         show(f"searchStream {GOOGLE_CUSTOMER} {day}", True, f"{len(rows)} rows in {len(p)} batch(es)")

@@ -81,7 +81,9 @@ def write_report_day(client, platform: str, report_date: date, rows: list, loade
         client.create_table(bigquery.Table(table, schema=REPORT_SCHEMA), exists_ok=True)
         client.query(
             f"DELETE FROM `{table}` WHERE report_date = @d",
-            job_config=bigquery.QueryJobConfig(query_parameters=[bigquery.ScalarQueryParameter("d", "DATE", report_date)]),
+            job_config=bigquery.QueryJobConfig(
+                query_parameters=[bigquery.ScalarQueryParameter("d", "DATE", report_date)]
+            ),
         ).result()
         return 0
 
@@ -125,7 +127,9 @@ def copy_query_to_partition(client, sql: str, table: str, partition_date: date, 
 
     count = client.query(
         f"SELECT COUNT(*) AS n FROM `{table}` WHERE {partition_field} = @d",
-        job_config=bigquery.QueryJobConfig(query_parameters=[bigquery.ScalarQueryParameter("d", "DATE", partition_date)]),
+        job_config=bigquery.QueryJobConfig(
+            query_parameters=[bigquery.ScalarQueryParameter("d", "DATE", partition_date)]
+        ),
     )
     rows = list(count.result())[0]["n"]
     log.info("%s %s: %d rows", table.split(".")[-1], partition_date, rows)

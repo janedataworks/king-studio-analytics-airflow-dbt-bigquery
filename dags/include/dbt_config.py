@@ -44,7 +44,6 @@ def dbt_task_group(selector: str, *, group_id: str = "dbt", window: bool = True)
         render_config=RenderConfig(
             load_method=LoadMode.DBT_LS,          # needed for selector=
             selector=selector,
-            dbt_deps=False,
             test_behavior=TestBehavior.AFTER_EACH,  # a failing test stops the models below it
             # one freshness task per bronze source: ingest ran but loaded nothing -> stop early
             source_rendering_behavior=SourceRenderingBehavior.WITH_TESTS_OR_FRESHNESS,

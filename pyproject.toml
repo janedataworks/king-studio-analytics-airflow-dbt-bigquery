@@ -1,0 +1,21 @@
+# Tooling config only (this repo is not a Python package): ruff (lint) and pytest (unit tests). Used by CI.
+[tool.ruff]
+target-version = "py312"          # Python of the Airflow image
+line-length = 120
+src = ["dags"]
+extend-exclude = ["dbt", "logs"]
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes (unused imports, undefined names), I import order, B bugbear, UP pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["include"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["dags"]             # `import include...` like Airflow does
+
+[tool.ruff.lint.per-file-ignores]
+# scripts/ run on the laptop's system Python (3.9): datetime.UTC does not exist there
+"scripts/*" = ["UP017"]

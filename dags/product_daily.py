@@ -43,7 +43,8 @@ def product_daily():
     @task(retries=0)
     def resolve_window() -> dict:
         from include.firebase.events import FIRST_EVENT_DATE
-        from include.window import WindowError, resolve_window as _resolve
+        from include.window import WindowError
+        from include.window import resolve_window as _resolve
 
         ctx = get_current_context()
         try:
