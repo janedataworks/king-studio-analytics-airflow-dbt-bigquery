@@ -28,9 +28,6 @@ models:
           - not_null
           - relationships:
               arguments: {to: ref('dim_country'), field: country_key}
-      - name: days_since_install
-        description: "0 = install day. Retention Dn = players with days_since_install = n / cohort size."
-        data_tests: [not_null, non_negative]
       - name: sessions
         data_tests: [not_null, non_negative]
       - name: engagement_time_sec

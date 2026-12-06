@@ -1,6 +1,4 @@
 -- One row per player (user_pseudo_id): install date, first-seen attributes and latest state.
--- installed_before_tracking: the player's early days are not in the data (events start 2026-11-05),
--- filter them out of cohort / retention visuals.
 select
     {{ dbt_utils.generate_surrogate_key(['user_pseudo_id']) }}                               as user_key,
     user_pseudo_id,
@@ -11,7 +9,6 @@ select
     -- install date: earliest GA4 first_touch of the player (= first_open day for 94% of players,
     -- also known for players who installed before tracking started)
     date(min(first_touch_ts))                                                                as install_date,
-    date(min(first_touch_ts)) < date '2026-11-05'                                            as installed_before_tracking,
     -- at install (first event)
     array_agg(country_name ignore nulls order by event_ts limit 1)[safe_offset(0)]           as install_country,
     array_agg(platform ignore nulls order by event_ts limit 1)[safe_offset(0)]               as install_platform,
