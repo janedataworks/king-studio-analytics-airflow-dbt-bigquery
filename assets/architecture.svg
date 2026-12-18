@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="596" viewBox="0 0 1200 596" role="img" aria-labelledby="title description">
+<title id="title">King Studio Analytics Platform</title>
+<desc id="description">Airflow on a GCP VM runs two daily DAGs at 01:00 UTC. marketing_daily pulls Meta, TikTok and Google Ads reports; product_daily copies the GA4 / Firebase export of Candy Crush Saga. Both overwrite date partitions in BigQuery bronze. Cosmos runs dbt as one Airflow task per model and test: staging views, incremental silver, gold star schemas. Power BI imports gold into a Marketing and a Product model. GitHub Actions runs CI on every pull request and deploys main to the VM.</desc>
+<defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0L10 5L0 10Z" fill="#455974"/>
+  </marker>
+</defs>
+<g font-family="Inter, 'Segoe UI', Arial, sans-serif">
+  <!-- background + header -->
+  <rect x="0" y="0" width="1200" height="596" fill="#f6f9fe"/>
+  <rect x="0" y="0" width="1200" height="84" fill="#112542"/>
+  <rect x="30" y="26" width="34" height="32" rx="8" fill="#22a06b"/>
+  <path d="M38 50V42M47 50V35M56 50V39" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  <text x="80" y="53" fill="white" font-weight="700" font-size="30">King Studio Analytics Platform</text>
+  <circle cx="800" cy="42" r="12" fill="#9cc8ff"/>
+  <circle cx="800" cy="42" r="10" fill="#112542"/>
+  <path d="M800 36V43L805 46" stroke="#9cc8ff" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <text x="1168" y="48" text-anchor="end" fill="#e1edff" font-weight="500" font-size="18">Airflow + dbt on GCP VM  ·  daily 01:00 UTC</text>
+
+  <!-- stage labels -->
+  <g font-weight="700" font-size="15" fill="#225ada">
+    <text x="28" y="127">SOURCES</text>
+    <text x="262" y="127">INGEST + ORCHESTRATE</text>
+    <text x="530" y="127">STORE + TRANSFORM</text>
+    <text x="974" y="127">SERVE</text>
+  </g>
+  <g stroke="#c8d6ed" stroke-width="2" stroke-linecap="round">
+    <path d="M28 140H218"/><path d="M262 140H462"/><path d="M530 140H930"/><path d="M974 140H1172"/>
+  </g>
+
+  <!-- SOURCES -->
+  <rect x="28" y="160" width="190" height="150" rx="15" fill="white" stroke="#c7d5e8" stroke-width="1.5"/>
+  <rect x="100" y="178" width="46" height="34" rx="9" fill="#f97316"/>
+  <path d="M110 190h8l12-7v24l-12-7h-8z" fill="white"/>
+  <text x="123" y="240" text-anchor="middle" fill="#112542" font-weight="700" font-size="18">Ads APIs</text>
+  <text x="123" y="264" text-anchor="middle" fill="#455974" font-size="14">Meta · TikTok · Google Ads</text>
+  <text x="123" y="286" text-anchor="middle" fill="#455974" font-size="14">10 games, daily reports</text>
+
+  <rect x="28" y="330" width="190" height="154" rx="15" fill="white" stroke="#c7d5e8" stroke-width="1.5"/>
+  <rect x="100" y="348" width="46" height="34" rx="9" fill="#e8710a"/>
+  <path d="M112 374v-8M123 374v-15M134 374v-11" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  <text x="123" y="410" text-anchor="middle" fill="#112542" font-weight="700" font-size="18">GA4 / Firebase</text>
+  <text x="123" y="434" text-anchor="middle" fill="#455974" font-size="14">Candy Crush Saga events</text>
+  <text x="123" y="456" text-anchor="middle" fill="#455974" font-size="14">Data Transfer → raw_zone</text>
+
+  <!-- AIRFLOW -->
+  <rect x="262" y="160" width="200" height="324" rx="16" fill="#e6f6ef" stroke="#a9dcc8" stroke-width="1.5"/>
+  <circle cx="290" cy="186" r="15" fill="#017cee"/>
+  <path d="M290 186l0-10a6 6 0 0 1 6 6zM290 186l10 0a6 6 0 0 1-6 6zM290 186l0 10a6 6 0 0 1-6-6zM290 186l-10 0a6 6 0 0 1 6-6z" fill="white"/>
+  <text x="314" y="193" fill="#112542" font-weight="700" font-size="19">Apache Airflow</text>
+
+  <rect x="276" y="210" width="172" height="62" rx="9" fill="white" stroke="#bfe3d4"/>
+  <text x="362" y="235" text-anchor="middle" fill="#0b5a3f" font-weight="700" font-size="15">marketing_daily</text>
+  <text x="362" y="257" text-anchor="middle" fill="#455974" font-size="13.5">3 ads APIs in parallel</text>
+
+  <rect x="276" y="282" width="172" height="62" rx="9" fill="white" stroke="#bfe3d4"/>
+  <text x="362" y="307" text-anchor="middle" fill="#0b5a3f" font-weight="700" font-size="15">product_daily</text>
+  <text x="362" y="329" text-anchor="middle" fill="#455974" font-size="13.5">wait → copy GA4 day</text>
+
+  <rect x="276" y="354" width="172" height="116" rx="9" fill="#0b5a3f"/>
+  <text x="362" y="381" text-anchor="middle" fill="white" font-weight="700" font-size="15">Cosmos + dbt</text>
+  <text x="362" y="404" text-anchor="middle" fill="#d6f2e6" font-size="13.5">1 task per model &amp; test</text>
+  <text x="362" y="425" text-anchor="middle" fill="#d6f2e6" font-size="13.5">failed test stops</text>
+  <text x="362" y="446" text-anchor="middle" fill="#d6f2e6" font-size="13.5">downstream models</text>
+
+  <!-- BIGQUERY -->
+  <rect x="530" y="160" width="400" height="324" rx="16" fill="#e7efff" stroke="#b5ccf7" stroke-width="1.5"/>
+  <circle cx="564" cy="186" r="16" fill="#225ada"/>
+  <path d="M570 192l6 6M554 186a8 8 0 1 0 16 0a8 8 0 1 0-16 0M559 188v-3M562 188v-6M565 188v-4" stroke="white" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <text x="590" y="193" fill="#112542" font-weight="700" font-size="20">Google BigQuery</text>
+  <text x="914" y="192" text-anchor="end" fill="#225ada" font-weight="700" font-size="15">SQL · dbt</text>
+
+  <rect x="544" y="208" width="372" height="56" rx="9" fill="#fff2e8"/>
+  <rect x="554" y="223" width="5" height="26" rx="2" fill="#984119"/>
+  <text x="568" y="242" fill="#984119" font-weight="700" font-size="17">Bronze</text>
+  <text x="650" y="231" fill="#112542" font-weight="500" font-size="14.5">Raw copy, partitioned by date</text>
+  <text x="650" y="251" fill="#112542" font-weight="500" font-size="14.5">re-run safe: overwrite per date</text>
+
+  <rect x="544" y="276" width="372" height="56" rx="9" fill="#eaf6ff"/>
+  <rect x="554" y="291" width="5" height="26" rx="2" fill="#1f5f99"/>
+  <text x="568" y="310" fill="#1f5f99" font-weight="700" font-size="17">Staging</text>
+  <text x="650" y="299" fill="#112542" font-weight="500" font-size="14.5">dbt views: rename, cast</text>
+  <text x="650" y="319" fill="#112542" font-weight="500" font-size="14.5">3 ad platforms → 1 schema</text>
+
+  <rect x="544" y="344" width="372" height="56" rx="9" fill="#f8fafc"/>
+  <rect x="554" y="359" width="5" height="26" rx="2" fill="#42556f"/>
+  <text x="568" y="378" fill="#42556f" font-weight="700" font-size="17">Silver</text>
+  <text x="650" y="367" fill="#112542" font-weight="500" font-size="14.5">Incremental, deduplicated</text>
+  <text x="650" y="387" fill="#112542" font-weight="500" font-size="14.5">insert_overwrite by date</text>
+
+  <rect x="544" y="412" width="372" height="58" rx="9" fill="#fff6cf"/>
+  <rect x="554" y="428" width="5" height="26" rx="2" fill="#865400"/>
+  <text x="568" y="447" fill="#865400" font-weight="700" font-size="17">Gold</text>
+  <text x="650" y="436" fill="#112542" font-weight="500" font-size="14.5">Star schemas: 3 facts, 7 dims</text>
+  <text x="650" y="456" fill="#112542" font-weight="500" font-size="14.5">additive numbers only</text>
+
+  <g stroke="#455974" stroke-width="2" marker-end="url(#ah)">
+    <path d="M730 264v8"/><path d="M730 332v8"/><path d="M730 400v8"/>
+  </g>
+
+  <!-- POWER BI -->
+  <rect x="974" y="160" width="198" height="324" rx="15" fill="white" stroke="#c7d5e8" stroke-width="1.5"/>
+  <rect x="1051" y="178" width="44" height="36" rx="6" fill="#fff4cc" stroke="#d9a400" stroke-width="1.5"/>
+  <path d="M1062 205v-8M1073 205v-17M1084 205v-12" stroke="#b07f00" stroke-width="5" stroke-linecap="round"/>
+  <text x="1073" y="242" text-anchor="middle" fill="#112542" font-weight="700" font-size="19">Power BI</text>
+  <text x="1073" y="264" text-anchor="middle" fill="#455974" font-size="14">Import from gold_*</text>
+
+  <rect x="988" y="284" width="170" height="86" rx="9" fill="#f6f9fe" stroke="#d9e3f2"/>
+  <text x="1073" y="311" text-anchor="middle" fill="#112542" font-weight="700" font-size="15">Marketing model</text>
+  <text x="1073" y="333" text-anchor="middle" fill="#455974" font-size="13">spend · installs · CPI</text>
+  <text x="1073" y="353" text-anchor="middle" fill="#455974" font-size="13">CTR · ROAS by platform</text>
+
+  <rect x="988" y="382" width="170" height="88" rx="9" fill="#f6f9fe" stroke="#d9e3f2"/>
+  <text x="1073" y="409" text-anchor="middle" fill="#112542" font-weight="700" font-size="15">Product model</text>
+  <text x="1073" y="431" text-anchor="middle" fill="#455974" font-size="13">DAU · new users · IAP</text>
+  <text x="1073" y="451" text-anchor="middle" fill="#455974" font-size="13">levels · ad revenue</text>
+
+  <!-- flow arrows -->
+  <g stroke="#455974" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)">
+    <path d="M218 241H268"/>
+    <path d="M218 407H234Q240 407 240 401V319Q240 313 246 313H268"/>
+    <path d="M462 236H536"/>
+    <path d="M462 412H536"/>
+    <path d="M916 441H944Q952 441 952 433V335Q952 327 960 327H980"/>
+  </g>
+  <g fill="#455974" font-weight="600" font-size="13" text-anchor="middle">
+    <text x="496" y="228">load</text>
+    <text x="496" y="396">dbt build</text>
+    <text x="496" y="430">+ tests</text>
+  </g>
+
+  <!-- CI/CD footer -->
+  <rect x="28" y="508" width="1144" height="66" rx="14" fill="white" stroke="#c7d5e8" stroke-width="1.5"/>
+  <text x="48" y="537" fill="#112542" font-weight="700" font-size="16">CI/CD</text>
+  <text x="48" y="557" fill="#455974" font-size="13">GitHub Actions</text>
+  <g font-size="14" fill="#112542" text-anchor="middle" font-weight="500">
+    <rect x="200" y="525" width="170" height="32" rx="8" fill="#eef3fb"/>
+    <text x="285" y="546">branch → pull request</text>
+    <rect x="400" y="525" width="350" height="32" rx="8" fill="#eef3fb"/>
+    <text x="575" y="546">CI: ruff · pytest · DAG import · dbt compile</text>
+    <rect x="780" y="525" width="130" height="32" rx="8" fill="#eef3fb"/>
+    <text x="845" y="546">merge to main</text>
+    <rect x="940" y="525" width="218" height="32" rx="8" fill="#dff3ea"/>
+    <text x="1049" y="546">deploy to GCP VM (SSH)</text>
+  </g>
+  <g stroke="#455974" stroke-width="2" marker-end="url(#ah)">
+    <path d="M372 541H394"/><path d="M752 541H774"/><path d="M912 541H934"/>
+  </g>
+</g>
+</svg>
