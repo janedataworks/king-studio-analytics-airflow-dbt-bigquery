@@ -14,39 +14,7 @@ GitHub Actions. It has run daily on schedule since 2026-12-07 (12+ consecutive g
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph SRC["Sources"]
-    META["Meta Marketing API"]
-    TT["TikTok Business API"]
-    GADS["Google Ads API"]
-    GA4["GA4 / Firebase export<br/>(BigQuery Data Transfer → raw_zone)"]
-  end
-
-  subgraph VM["GCP VM · Docker Compose · Airflow 3.4 (LocalExecutor)"]
-    MD["marketing_daily<br/>01:00 UTC"]
-    PD["product_daily<br/>01:00 UTC"]
-    SH["dbt_manual_shared<br/>manual"]
-    COS["Cosmos DbtTaskGroup<br/>every dbt model and test = one Airflow task"]
-  end
-
-  subgraph BQ["BigQuery"]
-    BR["bronze_*<br/>raw copy, partitioned by date"]
-    STG["stg_*<br/>dbt views: rename, cast, standardise"]
-    SIL["silver_*<br/>incremental, insert_overwrite by date"]
-    GOLD["gold_marketing · gold_product · gold_shared<br/>star schemas"]
-  end
-
-  PBI["Power BI<br/>Marketing model · Product model<br/>(Import)"]
-
-  META & TT & GADS -->|REST, 3-day window| MD
-  GA4 -->|copy, 3-day window| PD
-  MD & PD -->|overwrite date partitions| BR
-  MD & PD & SH --> COS
-  BR --> STG --> SIL --> GOLD
-  COS -. dbt build + tests .-> BQ
-  GOLD --> PBI
-```
+![Architecture: ads APIs and GA4 → Airflow on a GCP VM → BigQuery bronze, staging, silver, gold → Power BI, with GitHub Actions CI/CD](assets/architecture.svg)
 
 | Layer | Dataset | Built by | What it holds |
 |---|---|---|---|
