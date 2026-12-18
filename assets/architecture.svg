@@ -123,6 +123,7 @@
     <path d="M462 236H536"/>
     <path d="M462 412H536"/>
     <path d="M916 441H944Q952 441 952 433V335Q952 327 960 327H980"/>
+    <path d="M952 434Q952 426 960 426H980"/>
   </g>
   <g fill="#455974" font-weight="600" font-size="13" text-anchor="middle">
     <text x="496" y="228">load</text>
