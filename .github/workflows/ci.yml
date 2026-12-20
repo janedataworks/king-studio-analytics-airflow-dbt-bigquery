@@ -1,4 +1,7 @@
 # CI: every pull request to main and every push to main.
+# A push to main that only touches README.md or assets/ skips CI, so the Deploy workflow (which
+# follows CI) does not restart Airflow on the VM for a docs change. Pull requests always run CI,
+# because the branch protection requires its checks.
 #   python      ruff lint + unit tests (run window logic)
 #   dag-import  builds the same Airflow image as the VM, then imports every DAG (Cosmos renders the dbt graph)
 #   dbt         dbt deps + parse + selectors, then compile against BigQuery dev (read-only metadata)
@@ -11,6 +14,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+    paths-ignore:          # skipped only when every changed file matches
+      - README.md
+      - assets/**
   workflow_dispatch:
 
 permissions:
