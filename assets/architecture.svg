@@ -120,13 +120,15 @@
   <g stroke="#455974" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)">
     <path d="M218 241H268"/>
     <path d="M218 407H234Q240 407 240 401V319Q240 313 246 313H268"/>
-    <path d="M462 236H536"/>
-    <path d="M462 412H536"/>
+    <path d="M448 236H536"/>
+    <path d="M448 412H536"/>
     <path d="M916 441H944Q952 441 952 433V335Q952 327 960 327H980"/>
     <path d="M952 434Q952 426 960 426H980"/>
   </g>
+  <!-- product_daily joins the load line into bronze -->
+  <path d="M448 313H480Q488 313 488 305V244Q488 236 496 236" stroke="#455974" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <g fill="#455974" font-weight="600" font-size="13" text-anchor="middle">
-    <text x="496" y="228">load</text>
+    <text x="506" y="228">load</text>
     <text x="496" y="396">dbt build</text>
     <text x="496" y="430">+ tests</text>
   </g>
