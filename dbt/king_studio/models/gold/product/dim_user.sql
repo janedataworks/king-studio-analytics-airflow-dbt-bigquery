@@ -11,6 +11,7 @@ select
     date(min(first_touch_ts))                                                                as install_date,
     -- at install (first event)
     array_agg(country_name ignore nulls order by event_ts limit 1)[safe_offset(0)]           as install_country,
+    array_agg(region ignore nulls order by event_ts limit 1)[safe_offset(0)]                 as install_region,
     array_agg(platform ignore nulls order by event_ts limit 1)[safe_offset(0)]               as install_platform,
     array_agg(traffic_source ignore nulls order by event_ts limit 1)[safe_offset(0)]         as install_source,
     array_agg(traffic_source_medium ignore nulls order by event_ts limit 1)[safe_offset(0)]  as install_medium,
