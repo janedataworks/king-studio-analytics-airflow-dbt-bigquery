@@ -1,7 +1,7 @@
-# King Studio Analytics Platform: Airflow + dbt + BigQuery
+# King Studio Analytics Platform: Airflow + dbt + BigQuery + Power BI
 
-An end-to-end batch data platform for a mobile-game studio, built as a Data Engineering capstone
-(Big Project 2). It feeds two teams from one warehouse:
+An end-to-end batch data platform for a mobile-game studio, built with an Analytics Engineering
+workflow. It feeds two teams from one warehouse:
 
 - **Marketing / User Acquisition**: daily ad performance for 10 games on Meta, TikTok and Google Ads.
 - **Product Analytics**: player events from the GA4 / Firebase export of Candy Crush Saga.
@@ -9,8 +9,6 @@ An end-to-end batch data platform for a mobile-game studio, built as a Data Engi
 Airflow ingests the data into BigQuery. dbt models it through medallion layers into two star
 schemas, and Power BI reads only the gold layer. The pipeline runs on a GCP VM with CI/CD from
 GitHub Actions. It has run daily on schedule since 2026-12-07 (12+ consecutive green runs per DAG).
-
-> The data comes from course-provided sandbox APIs and a sample GA4 export, not from a real studio.
 
 ## Architecture
 
@@ -56,7 +54,8 @@ flowchart TB
 - **Product facts**: new users, sessions, engagement time, ad impressions and ad revenue, in-app purchases
   and revenue, and levels started, ended, won and lost.
 - The two domains have no join key (GA4 users and ad campaigns are not linked), so Power BI uses one
-  semantic model per domain. Both share the same `dim_date`, `dim_game` and `dim_country`.
+  semantic model per domain. Both share `dim_date`. `dim_game` and `dim_country` are conformed
+  dimensions too, so they can link the two domains later if needed.
 
 ## Orchestration
 
