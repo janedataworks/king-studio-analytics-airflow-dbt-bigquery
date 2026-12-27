@@ -37,8 +37,10 @@ flowchart TB
   subgraph PRD["Product model"]
     FUA["fct_user_activity_daily<br/>day × player"]
     FLV["fct_level_daily<br/>day × player × level × difficulty"]
+    FSE["fct_session_daily<br/>day × player × session"]
     DUS["dim_user"] --> FUA
     DUS --> FLV
+    DUS --> FSE
   end
   subgraph SHR["Conformed dimensions (gold_shared)"]
     DDT["dim_date"]
@@ -48,11 +50,12 @@ flowchart TB
   DDT & DGM & DCO --> FAD
   DDT & DGM & DCO --> FUA
   DDT & DGM & DCO --> FLV
+  DDT & DGM --> FSE
 ```
 
 - **Marketing facts**: spend, impressions, clicks, installs, purchases and purchase value as reported by each ad platform.
 - **Product facts**: new users, sessions, engagement time, ad impressions and ad revenue, in-app purchases
-  and revenue, and levels started, ended, won and lost.
+  and revenue, levels started, ended, won and lost, and play time and levels played per session.
 - The two domains have no join key (GA4 users and ad campaigns are not linked), so Power BI uses one
   semantic model per domain. Both share `dim_date`. `dim_game` and `dim_country` are conformed
   dimensions too, so they can link the two domains later if needed.
