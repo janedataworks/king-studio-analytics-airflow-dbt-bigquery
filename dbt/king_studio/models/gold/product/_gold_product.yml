@@ -82,3 +82,33 @@ models:
         data_tests: [non_negative]
       - name: boosters_used
         data_tests: [non_negative]
+
+  - name: fct_session_daily
+    description: "Game sessions, grain day x player x GA4 session: play time and levels played."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [date_key, user_key, session_id]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: game_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_game'), field: game_key}
+      - name: user_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_user'), field: user_key}
+      - name: session_id
+        data_tests: [not_null]
+      - name: engagement_time_sec
+        description: "Null when GA4 sent no play time for the session; leave it out of medians and averages."
+        data_tests: [non_negative]
+      - name: levels_played
+        data_tests: [not_null, non_negative]
