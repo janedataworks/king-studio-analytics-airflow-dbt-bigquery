@@ -1,5 +1,5 @@
 # CI: every pull request to main and every push to main.
-# A push to main that only touches README.md or assets/ skips CI, so the Deploy workflow (which
+# A push to main that only touches README.md, assets/ or dashboard/ skips CI, so the Deploy workflow (which
 # follows CI) does not restart Airflow on the VM for a docs change. Pull requests always run CI,
 # because the branch protection requires its checks.
 #   python      ruff lint + unit tests (run window logic)
@@ -17,6 +17,7 @@ on:
     paths-ignore:          # skipped only when every changed file matches
       - README.md
       - assets/**
+      - dashboard/**
   workflow_dispatch:
 
 permissions:
