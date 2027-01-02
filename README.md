@@ -10,6 +10,9 @@ Airflow ingests the data into BigQuery. dbt models it through medallion layers i
 schemas, and Power BI reads only the gold layer. The pipeline runs on a GCP VM with CI/CD from
 GitHub Actions. It has run daily on schedule since 2026-12-07 (12+ consecutive green runs per DAG).
 
+> Here for the BI side? The Marketing dashboard, its semantic model and the automated weekly
+> digest are on their own page: **[dashboard/](dashboard/)**.
+
 ## Architecture
 
 ![Architecture: ads APIs and GA4 → Airflow on a GCP VM → BigQuery bronze, staging, silver, gold → Power BI, with GitHub Actions CI/CD](assets/architecture.svg)
@@ -152,6 +155,7 @@ flowchart LR
 │   └── selectors.yml        marketing, product, shared
 ├── tests/                   pytest: window logic, DAG integrity
 ├── scripts/                 vm_setup.sh, deploy.sh, API connection check
+├── dashboard/               Marketing dashboard page: model, DAX, Power Automate digest, screenshots
 ├── .github/workflows/       ci.yml, deploy.yml
 └── docker-compose.yml
 ```
