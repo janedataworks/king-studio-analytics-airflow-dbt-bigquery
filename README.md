@@ -28,6 +28,8 @@ failures as of 2027-01-02.
 Outside `prod` every dataset gets a `dev_` prefix (`macros/generate_schema_name.sql`), so the same
 code runs locally against dev datasets and on the VM against prod.
 
+![BigQuery explorer with the bronze, staging, silver and gold datasets, and the schema of the partitioned gold_marketing.fct_ad_performance_daily table](assets/bigquery-gold-schema.png)
+
 ## Gold star schemas
 
 ```mermaid
@@ -134,9 +136,18 @@ with `dbt ls` and a named selector from `selectors.yml`. The same selectors work
 Airflow. Tests run after each model, so bad data stops before it reaches gold. The run window is passed
 to dbt as `start_date` / `end_date` vars.
 
+![Airflow graph of marketing_daily: resolve_window, three ingest tasks, then the Cosmos dbt task group with a run and a test task per model, source checks and reconciliation tests](assets/airflow-cosmos-graph.png)
+
 **Reliability settings.** `max_active_runs=1`, retries for transient errors only (an API rejecting a
 token fails fast), a 45-minute task timeout, a DAG run timeout, `max_active_tasks` to cap parallel
 BigQuery jobs, and a client-side throttle with backoff for the ads APIs.
+
+**Run history.** Both DAGs ran every day at 01:00 UTC from 6 December 2026, with no failed runs; each
+`marketing_daily` run takes about 13–15 minutes.
+
+| December 2026: one successful run a day | `marketing_daily`: latest runs, 0 failed tasks |
+|---|---|
+| <img src="assets/airflow-calendar.png" alt="Airflow calendar for December 2026: one successful run each day from 6 December" width="420"> | <img src="assets/airflow-dag-overview.png" alt="Airflow marketing_daily overview: every task green in the grid, 0 failed tasks and runs, run durations around 14 minutes" width="420"> |
 
 ## Data quality
 
