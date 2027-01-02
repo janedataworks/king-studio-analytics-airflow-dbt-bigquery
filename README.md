@@ -8,10 +8,11 @@ workflow. It feeds two teams from one warehouse:
 
 Airflow ingests the data into BigQuery. dbt models it through medallion layers into two star
 schemas, and Power BI reads only the gold layer. The pipeline runs on a GCP VM with CI/CD from
-GitHub Actions. It has run daily on schedule since 2026-12-07 (12+ consecutive green runs per DAG).
+GitHub Actions. It ran daily on schedule from 2026-12-06, with 28 successful scheduled runs per DAG and no
+failures as of 2027-01-02.
 
-> Here for the BI side? The Marketing dashboard, its semantic model and the automated weekly
-> digest are on their own page: **[dashboard/](dashboard/)**.
+> Here for the analysis? The Marketing dashboard, with the business questions, key insights and
+> recommendations, has its own page: **[dashboard/](dashboard/)**.
 
 ## Architecture
 
@@ -62,6 +63,55 @@ flowchart TB
 - The two domains have no join key (GA4 users and ad campaigns are not linked), so Power BI uses one
   semantic model per domain. Both share `dim_date`. `dim_game` and `dim_country` are conformed
   dimensions too, so they can link the two domains later if needed.
+
+## Power BI semantic model
+
+One model per domain, in Import mode, reading only the gold star schema. The Marketing model holds
+`fct_ad_performance_daily` (grain: day × ad × country, additive columns only) and its dimensions,
+with one-to-many, single-direction relationships and `dim_date` marked as the date table.
+
+**dbt keeps the grain, DAX does the ratios.** CPI, CTR, ROAS and conversion rates are measures, so they
+stay correct when sliced by game, platform, country or month:
+
+```dax
+CPI  = DIVIDE ( [Total Spend], [Total Installs] )
+ROAS = DIVIDE ( [Purchase Value], [Total Spend] )
+```
+
+**Time windows end on the latest day with data, not on today.** The KPI cards compare the last 30 days
+with the 30 days before, anchored to the newest `report_date`, so the report still shows full periods
+if a load is late or the pipeline stops:
+
+```dax
+Total Spend Last 30D  = CALCULATE ( [Total Spend],
+    DATESINPERIOD ( dim_date[date], MAX ( fct_ad_performance_daily[report_date] ), -30, DAY ) )
+Total Spend Prior 30D = CALCULATE ( [Total Spend],
+    DATESINPERIOD ( dim_date[date], MAX ( fct_ad_performance_daily[report_date] ) - 30, -30, DAY ) )
+```
+
+Chart headlines and the monthly spend vs ROAS chart are built by DAX measures from the data, so their
+text and highlights update on every refresh.
+
+## Automation: weekly digest
+
+A Power Automate scheduled flow emails the week's ad performance to the Marketing team every Monday at
+09:00 UTC. It runs three DAX queries against the **Power BI semantic model**, not BigQuery, so it adds
+no warehouse cost and the numbers match the dashboard:
+
+| Step | Action |
+|---|---|
+| Recurrence | Weekly, Monday 09:00 UTC, one hour after the model refresh |
+| `QTotals` | Spend, installs, CPI, ROAS for the last 7 days, with % change vs the 7 days before |
+| `QGamePlatform` | The same KPIs per game × platform, highest spend first |
+| `QBottom` | The 5 campaigns with the lowest ROAS (spend ≥ $100) |
+| Create HTML table ×2, Send an email (V2) | HTML email with the KPIs, both tables and a link to the report |
+
+| Flow run | Email sent |
+|---|---|
+| <img src="assets/weekly-digest-flow.png" alt="Power Automate run with every step succeeded: Recurrence, three Power BI dataset queries, two HTML tables, Send an email" width="260"> | <img src="assets/weekly-digest-email.png" alt="Weekly digest email for 26/12/2026 – 01/01/2027: spend $311,489, installs 83,416, CPI $3.73, ROAS 0.26x with change vs the prior week, and a table by game and platform" width="560"> |
+
+**Daily timeline (UTC):** 01:00 Airflow loads and models the data → 08:00 Power BI refreshes the
+models → Mondays 09:00 the digest is sent.
 
 ## Orchestration
 
@@ -155,7 +205,7 @@ flowchart LR
 │   └── selectors.yml        marketing, product, shared
 ├── tests/                   pytest: window logic, DAG integrity
 ├── scripts/                 vm_setup.sh, deploy.sh, API connection check
-├── dashboard/               Marketing dashboard page: model, DAX, Power Automate digest, screenshots
+├── dashboard/               Marketing dashboard: business questions, insights, recommendations
 ├── .github/workflows/       ci.yml, deploy.yml
 └── docker-compose.yml
 ```
